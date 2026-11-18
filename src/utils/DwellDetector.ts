@@ -24,14 +24,16 @@ export class DwellDetector {
     this.since = 0
   }
 
-  move(x: number, y: number): void {
+  move(x: number, y: number): boolean {
     if (
       !this.anchor ||
       Math.hypot(x - this.anchor.x, y - this.anchor.y) > this.radius
     ) {
       this.anchor = { x, y }
       this.since = this.now()
+      return true  // anchor was reset — pointer moved significantly
     }
+    return false  // still within radius, dwell timer should keep running
   }
 
   isDwelling(): boolean {

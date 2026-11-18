@@ -6,13 +6,21 @@ describe('DwellDetector', () => {
     let clock = 0
     const dd = new DwellDetector({ ms: 750, radius: 6, now: () => clock })
 
-    dd.move(100, 100)
+    dd.move(100, 100)         // sets anchor, since=0
     clock = 400
-    // Small nudge inside radius — should NOT reset anchor
-    dd.move(102, 101)
+    dd.move(102, 101)         // within 6px — returns false, anchor unchanged
     clock = 760
 
     expect(dd.isDwelling()).toBe(true)
+  })
+
+  it('move() returns true when anchor is reset (>6px), false when within radius', () => {
+    let clock = 0
+    const dd = new DwellDetector({ ms: 750, radius: 6, now: () => clock })
+
+    expect(dd.move(100, 100)).toBe(true)   // first call always resets (null anchor)
+    expect(dd.move(102, 101)).toBe(false)  // within 6px
+    expect(dd.move(110, 100)).toBe(true)   // 10px jump — resets anchor
   })
 
   it('does NOT fire when pointer drifts beyond radius before timeout', () => {
@@ -36,15 +44,5 @@ describe('DwellDetector', () => {
     expect(dd.isDwelling()).toBe(true)
     dd.reset()
     expect(dd.isDwelling()).toBe(false)
-  })
-
-  it('new anchor set after leaving radius', () => {
-    let clock = 0
-    const dd = new DwellDetector({ ms: 750, radius: 6, now: () => clock })
-    dd.move(0, 0)
-    clock = 400
-    dd.move(10, 0) // 10px jump — resets anchor
-    clock = 400 + 760  // only 760ms since new anchor
-    expect(dd.isDwelling()).toBe(true)
   })
 })

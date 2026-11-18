@@ -776,10 +776,15 @@ export const CanvasEngine: React.FC = () => {
   }
 
   // Shape snapping "hold to perfect" — anchor-based dwell detection (0.75 s)
+  // KEY: only restart the timer when the pointer actually leaves the 6px anchor radius.
+  // Micro-movements within the radius keep the same timer running so it fires correctly.
   const updateShapeSnapDwell = (clientX: number, clientY: number) => {
     if (!shapeSnapping || drawTool.startsWith('shape-') || clickLockEnabled) return
 
-    dwellDetectorRef.current.move(clientX, clientY)
+    const anchorReset = dwellDetectorRef.current.move(clientX, clientY)
+
+    // Only restart the countdown when the pointer genuinely moved (>6 px from anchor)
+    if (!anchorReset) return
 
     if (shapeSnapTimerRef.current) {
       clearTimeout(shapeSnapTimerRef.current)
