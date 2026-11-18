@@ -4,6 +4,7 @@ import { PageObject, Point, Shape, Stroke } from '../model/types'
 import { renderBackground, renderPageObject } from './renderer'
 import { LazyBrush, calculateSimulatedPressure, smoothStroke } from '../utils/smoothing'
 import { recognizeShape } from '../utils/shapeRecognizer'
+import { DwellDetector } from '../utils/DwellDetector'
 import { distToSegment, getObjectBoundingBox, hitTestObject, pointInPolygon, splitStroke } from '../utils/geometry'
 import { copyObjectsToClipboard } from '../services/clipboard'
 
@@ -55,6 +56,7 @@ export const CanvasEngine: React.FC = () => {
   const rawPointsRef = useRef<Point[]>([])
   const lazyBrushRef = useRef(new LazyBrush(0))
   const shapeSnapTimerRef = useRef<any>(null)
+  const dwellDetectorRef = useRef(new DwellDetector({ ms: 750, radius: 6 }))
   const recognizedShapePreviewRef = useRef<any>(null)
   const isSpaceDownRef = useRef(false)
   const isCtrlDownRef = useRef(false)
@@ -499,7 +501,8 @@ export const CanvasEngine: React.FC = () => {
 
       // Start shape snap hold timer if enabled
       if (shapeSnapping && !drawTool.startsWith('shape-')) {
-        startShapeSnapTimer()
+        dwellDetectorRef.current.reset()
+        updateShapeSnapDwell(e.clientX, e.clientY)
       }
     }
   }
@@ -570,9 +573,9 @@ export const CanvasEngine: React.FC = () => {
       livePointsRef.current.push(smoothedPt)
     }
 
-    // Reset hold-to-perfect timer on movement
+    // Update dwell detector on movement — only snaps after 0.75s stationary
     if (shapeSnapping && !drawTool.startsWith('shape-')) {
-      startShapeSnapTimer()
+      updateShapeSnapDwell(e.clientX, e.clientY)
     }
 
     // Render live stroke / shape on liveCanvas
@@ -772,14 +775,19 @@ export const CanvasEngine: React.FC = () => {
     }
   }
 
-  // Shape snapping "hold to perfect" timer
-  const startShapeSnapTimer = () => {
+  // Shape snapping "hold to perfect" — anchor-based dwell detection (0.75 s)
+  const updateShapeSnapDwell = (clientX: number, clientY: number) => {
+    if (!shapeSnapping || drawTool.startsWith('shape-') || clickLockEnabled) return
+
+    dwellDetectorRef.current.move(clientX, clientY)
+
     if (shapeSnapTimerRef.current) {
       clearTimeout(shapeSnapTimerRef.current)
     }
 
-    const delay = settings.shapeSnapDelay || 600
+    const delay = settings.shapeSnapDelay || 750
     shapeSnapTimerRef.current = setTimeout(() => {
+      if (!dwellDetectorRef.current.isDwelling()) return
       if (livePointsRef.current.length > 5) {
         const recognized = recognizeShape(livePointsRef.current)
         if (recognized) {

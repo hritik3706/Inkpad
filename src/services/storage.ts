@@ -6,7 +6,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   invertDarkPage: false,
   stabilization: 40,
   shapeSnapping: true,
-  shapeSnapDelay: 600,
+  shapeSnapDelay: 750,
   pressureSimulation: true,
   clickLock: false,
   cursorStyle: 'brush-circle',
