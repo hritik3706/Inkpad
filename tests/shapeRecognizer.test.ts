@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { recognizeShape } from '../src/utils/shapeRecognizer'
+import { recognizeShape, recognize } from '../src/utils/shapeRecognizer'
 import { Point } from '../src/model/types'
 
 describe('Shape Recognizer', () => {
