@@ -3,7 +3,7 @@ import { useAppStore } from '../store/useAppStore'
 import { PageObject, Point, Shape, Stroke } from '../model/types'
 import { renderBackground, renderPageObject } from './renderer'
 import { LazyBrush, calculateSimulatedPressure, smoothStroke } from '../utils/smoothing'
-import { recognizeShape } from '../utils/shapeRecognizer'
+import { recognize, recognizeShape, holdStillDetector, RecognitionResult } from '../utils/shapeRecognizer'
 import { DwellDetector } from '../utils/DwellDetector'
 import { distToSegment, getObjectBoundingBox, hitTestObject, pointInPolygon, splitStroke } from '../utils/geometry'
 import { copyObjectsToClipboard } from '../services/clipboard'
@@ -43,7 +43,8 @@ export const CanvasEngine: React.FC = () => {
     undo,
     redo,
     applyPreset,
-    setStatusMessage
+    setStatusMessage,
+    executeCommand
   } = useAppStore()
 
   const page = activeNote?.pages[activePageIndex] || null
@@ -55,9 +56,12 @@ export const CanvasEngine: React.FC = () => {
   const livePointsRef = useRef<Point[]>([])
   const rawPointsRef = useRef<Point[]>([])
   const lazyBrushRef = useRef(new LazyBrush(0))
+  const isPenTool = (tool: string) =>
+    tool === 'pen' || tool === 'ballpoint' || tool === 'fountain' || tool === 'pencil' || tool === 'brush-pen' || tool === 'fine-liner'
+
   const shapeSnapTimerRef = useRef<any>(null)
   const dwellDetectorRef = useRef(new DwellDetector({ ms: 750, radius: 6 }))
-  const recognizedShapePreviewRef = useRef<any>(null)
+  const recognizedShapePreviewRef = useRef<RecognitionResult | null>(null)
   const isSpaceDownRef = useRef(false)
   const isCtrlDownRef = useRef(false)
   const isShiftDownRef = useRef(false)
@@ -241,29 +245,128 @@ export const CanvasEngine: React.FC = () => {
     const raw = [...rawPointsRef.current]
     const live = [...livePointsRef.current]
 
-    // Check if shape recognized via hold-to-perfect or shape preview
-    if (recognizedShapePreviewRef.current) {
-      const recognized = recognizedShapePreviewRef.current
+    // Explicit Shift-release snap: if user holds Shift and releases after drawing
+    if (!recognizedShapePreviewRef.current && isShiftDownRef.current && isPenTool(drawTool) && live.length > 5) {
+      const res = recognize(live)
+      if (res.shape !== 'unsure' && res.confidence >= 0.75 && res.candidates.length > 0) {
+        recognizedShapePreviewRef.current = res
+      }
+    }
+
+    // Check if shape recognized via hold-to-perfect, shape preview, or shift-release
+    if (recognizedShapePreviewRef.current && isPenTool(drawTool)) {
+      const recognition = recognizedShapePreviewRef.current
       recognizedShapePreviewRef.current = null
 
+      const topCandidate = recognition.candidates[0]
+      const originalStrokeId = `stroke-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
+      const shapeId = `shape-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
+
+      const originalStroke: Stroke = {
+        id: originalStrokeId,
+        kind: 'stroke',
+        tool: drawTool as any,
+        points: smoothStroke(live, stabilization),
+        rawPoints: raw,
+        color,
+        width: brushSize,
+        opacity,
+        smoothing: stabilization,
+        blend: 'normal',
+        transform: { x: 0, y: 0 },
+        zIndex: Date.now()
+      }
+
       const newShape: Shape = {
-        id: `shape-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        id: shapeId,
         kind: 'shape',
-        shapeType: recognized.shapeType,
-        x: recognized.x,
-        y: recognized.y,
-        width: recognized.width,
-        height: recognized.height,
+        shapeType: topCandidate.shapeType as any,
+        x: topCandidate.x,
+        y: topCandidate.y,
+        width: topCandidate.width,
+        height: topCandidate.height,
+        points: topCandidate.points,
         strokeColor: color,
         strokeWidth: brushSize,
         fillColor: 'transparent',
         fillOpacity: 0,
-        opacity: opacity,
+        opacity,
         transform: { x: 0, y: 0 },
         zIndex: Date.now()
       }
-      addObject(newShape)
-      setStatusMessage(`Shape converted to ${recognized.shapeType} (Ctrl+Z to undo)`)
+
+      // Execute undoable command:
+      // apply: replaces original stroke with new shape
+      // revert (Ctrl+Z): RESTORES ORIGINAL HAND-DRAWN STROKE!
+      const command = {
+        description: `Snap stroke to ${topCandidate.shapeType}`,
+        apply: () => {
+          const currentNote = useAppStore.getState().activeNote
+          if (!currentNote) return
+          const pages = [...currentNote.pages]
+          const curPage = pages[activePageIndex]
+          pages[activePageIndex] = {
+            ...curPage,
+            objects: curPage.objects.filter(o => o.id !== originalStrokeId).concat([newShape])
+          }
+          useAppStore.setState({ activeNote: { ...currentNote, pages } })
+        },
+        revert: () => {
+          const currentNote = useAppStore.getState().activeNote
+          if (!currentNote) return
+          const pages = [...currentNote.pages]
+          const curPage = pages[activePageIndex]
+          pages[activePageIndex] = {
+            ...curPage,
+            objects: curPage.objects.filter(o => o.id !== shapeId).concat([originalStroke])
+          }
+          useAppStore.setState({ activeNote: { ...currentNote, pages } })
+        }
+      }
+
+      executeCommand(command)
+      setStatusMessage(`Converted to ${topCandidate.shapeType} (Ctrl+Z restores stroke)`)
+
+      // Open alternatives UI on snap: [Circle (96%)] [Ellipse (93%)] [Keep original] [Undo]
+      const screenX = panX + (topCandidate.x + topCandidate.width / 2) * zoom
+      const screenY = panY + topCandidate.y * zoom
+      useAppStore.getState().setSmartActionBar({
+        open: true,
+        x: screenX,
+        y: screenY,
+        objectId: shapeId,
+        candidates: recognition.candidates.map(c => ({
+          shapeType: c.shapeType,
+          confidence: c.confidence,
+          reason: c.reason
+        })),
+        onSelectCandidate: (cand: any) => {
+          const currentNote = useAppStore.getState().activeNote
+          if (!currentNote) return
+          const curPage = currentNote.pages[activePageIndex]
+          const existing = curPage.objects.find(o => o.id === shapeId) as Shape
+          if (existing) {
+            updateObject(shapeId, {
+              shapeType: cand.shapeType as any,
+              x: cand.x || existing.x,
+              y: cand.y || existing.y,
+              width: cand.width || existing.width,
+              height: cand.height || existing.height
+            })
+            setStatusMessage(`Switched to ${cand.shapeType}`)
+          }
+        },
+        onKeepOriginal: () => {
+          undo()
+          useAppStore.getState().setSmartActionBar(null)
+          setStatusMessage('Restored original stroke')
+        },
+        onUndo: () => {
+          undo()
+          useAppStore.getState().setSmartActionBar(null)
+          setStatusMessage('Undid shape snap')
+        }
+      })
     } else if (drawTool.startsWith('shape-')) {
       // Shape tool finished
       const shapeType = drawTool.replace('shape-', '') as any
@@ -327,19 +430,6 @@ export const CanvasEngine: React.FC = () => {
         zIndex: Date.now()
       }
       addObject(stroke)
-    }
-
-    // Trigger Smart Action Bar
-    if (live.length > 0) {
-      const lastPt = live[live.length - 1]
-      const screenX = panX + lastPt.x * zoom
-      const screenY = panY + lastPt.y * zoom
-      useAppStore.getState().setSmartActionBar({
-        open: true,
-        x: screenX,
-        y: screenY,
-        alternatives: []
-      })
     }
 
     // Clear live canvas
@@ -653,18 +743,20 @@ export const CanvasEngine: React.FC = () => {
     // If recognized shape preview exists, render that
     if (recognizedShapePreviewRef.current) {
       const preview = recognizedShapePreviewRef.current
+      const top = preview.candidates?.[0] || (preview as any)
       renderPageObject(ctx, {
         id: 'preview',
         kind: 'shape',
-        shapeType: preview.shapeType,
-        x: preview.x,
-        y: preview.y,
-        width: preview.width,
-        height: preview.height,
+        shapeType: top.shapeType as any,
+        x: top.x,
+        y: top.y,
+        width: top.width,
+        height: top.height,
+        points: top.points,
         strokeColor: color,
         strokeWidth: brushSize,
         fillColor: 'transparent',
-        opacity: 0.8,
+        opacity: 0.85,
         transform: { x: 0, y: 0 },
         zIndex: 9999
       })
@@ -776,10 +868,9 @@ export const CanvasEngine: React.FC = () => {
   }
 
   // Shape snapping "hold to perfect" — anchor-based dwell detection (0.75 s)
-  // KEY: only restart the timer when the pointer actually leaves the 6px anchor radius.
-  // Micro-movements within the radius keep the same timer running so it fires correctly.
+  // Non-negotiable: Pointer speed < 8 px/s for >= 350 ms, fidelity gate pass AND confidence >= 0.80
   const updateShapeSnapDwell = (clientX: number, clientY: number) => {
-    if (!shapeSnapping || drawTool.startsWith('shape-') || clickLockEnabled) return
+    if (!shapeSnapping || !isPenTool(drawTool) || clickLockEnabled) return
 
     const anchorReset = dwellDetectorRef.current.move(clientX, clientY)
 
@@ -793,13 +884,19 @@ export const CanvasEngine: React.FC = () => {
     const delay = settings.shapeSnapDelay || 750
     shapeSnapTimerRef.current = setTimeout(() => {
       if (!dwellDetectorRef.current.isDwelling()) return
-      if (livePointsRef.current.length > 5) {
-        const recognized = recognizeShape(livePointsRef.current)
-        if (recognized) {
-          recognizedShapePreviewRef.current = recognized
-          renderLiveCanvas()
-          setStatusMessage(`Snapped to ${recognized.shapeType}! Release or click to confirm.`)
-        }
+      if (!isPenTool(drawTool)) return
+      if (livePointsRef.current.length < 5) return
+
+      // Conservative hold-still check: pointer speed < 8 px/s for >= 350ms
+      if (!holdStillDetector(livePointsRef.current, 350, 8)) {
+        return
+      }
+
+      const res = recognize(livePointsRef.current)
+      if (res.shape !== 'unsure' && res.confidence >= 0.80 && res.candidates.length > 0) {
+        recognizedShapePreviewRef.current = res
+        renderLiveCanvas()
+        setStatusMessage(`Snapped to ${res.shape}! Release to confirm or keep original.`)
       }
     }, delay)
   }

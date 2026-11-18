@@ -267,7 +267,12 @@ export const App: React.FC = () => {
           x={smartActionBar.x}
           y={smartActionBar.y}
           objectId={smartActionBar.objectId}
+          candidates={smartActionBar.candidates}
           alternatives={smartActionBar.alternatives}
+          onSelectCandidate={smartActionBar.onSelectCandidate}
+          onSelectAlternative={smartActionBar.onSelectAlternative}
+          onKeepOriginal={smartActionBar.onKeepOriginal}
+          onUndo={smartActionBar.onUndo}
           onClose={() => setSmartActionBar(null)}
         />
       )}
