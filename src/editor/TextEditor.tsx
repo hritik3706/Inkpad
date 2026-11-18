@@ -45,7 +45,6 @@ export const TextEditor: React.FC = () => {
   const [selectedFont, setSelectedFont] = useState(HANDWRITING_FONTS[0].id)
   const [naturalness, setNaturalness] = useState(70)
   const [slant, setSlant] = useState(0)
-  const [lastMathResult, setLastMathResult] = useState<string | null>(null)
 
   const activeFontObj = HANDWRITING_FONTS.find(f => f.id === selectedFont) || HANDWRITING_FONTS[0]
 
@@ -73,15 +72,19 @@ export const TextEditor: React.FC = () => {
         activeNote.pages[activePageIndex].textDoc = json
       }
 
-      // Check for typed math expression, e.g. "24*7=" or "12*(3+4)="
+      // Auto-solve math: type "24*7=" → answer inserts inline immediately.
+      // No button, no Enter needed — result appears right after the = sign.
       const text = editor.getText()
-      const match = text.match(/([a-zA-Z0-9_\s\+\-\*\/\^\(\)\.]+=)$/)
+      const match = text.match(/([a-zA-Z0-9_\s\+\-\*\/\^\(\)\.]+)=\s*$/)
       if (match) {
-        const expr = match[1]
+        const expr = match[1].trim() + '='
         const res = evaluateMathExpression(expr)
         if (res) {
-          setLastMathResult(res.answer)
-          setStatusMessage(`Math: ${res.fullEquation}`)
+          // setTimeout(0) lets the current keystroke flush before we insert
+          setTimeout(() => {
+            editor.chain().focus().insertContent(` ${res.answer}`).run()
+            setStatusMessage(`✓ ${res.fullEquation}`)
+          }, 0)
         }
       }
     },
@@ -247,23 +250,6 @@ export const TextEditor: React.FC = () => {
           >
             <Code size={16} />
           </button>
-
-          {/* Math answer quick-insert pill */}
-          {lastMathResult && (
-            <div className="ml-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-mono">
-              <Calculator size={13} />
-              <span>= {lastMathResult}</span>
-              <button
-                onClick={() => {
-                  editor.chain().focus().insertContent(` ${lastMathResult}`).run()
-                  setLastMathResult(null)
-                }}
-                className="underline font-bold hover:text-white"
-              >
-                Insert
-              </button>
-            </div>
-          )}
         </div>
       )}
 

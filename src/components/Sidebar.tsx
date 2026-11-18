@@ -107,7 +107,7 @@ export const Sidebar: React.FC = () => {
         <div>
           <div
             onClick={() => setNotebooksExpanded(!notebooksExpanded)}
-            className="flex items-center justify-between text-slate-500 dark:text-slate-400 font-semibold px-2 py-1 cursor-pointer hover:text-slate-700 dark:hover:text-slate-200"
+            className="flex items-center justify-between text-slate-700 dark:text-slate-300 font-semibold px-2 py-1 cursor-pointer hover:text-slate-900 dark:hover:text-slate-100"
           >
             <div className="flex items-center gap-1">
               {notebooksExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

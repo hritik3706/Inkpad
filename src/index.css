@@ -4,24 +4,53 @@
 
 @layer base {
   :root {
+    --bg-app: #f8fafc;
+    --surface-1: #ffffff;
+    --surface-2: #f1f5f9;
+    --surface-3: #e2e8f0;
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --accent-surface: #eff6ff;
+    --warning: #d97706;
+    --success: #16a34a;
+    --focus-ring: #3b82f6;
+
+    /* Legacy mapping for backwards compatibility */
     --bg-main: #f8fafc;
     --bg-surface: #ffffff;
     --border-color: #e2e8f0;
-    --text-primary: #0f172a;
-    --text-secondary: #64748b;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
   }
 
   .dark {
-    --bg-main: #090d16;
-    --bg-surface: #131b2e;
-    --border-color: #243049;
+    --bg-app: #090d16;
+    --surface-1: #0f172a;
+    --surface-2: #1e293b;
+    --surface-3: #334155;
+    --border-subtle: #1e293b;
+    --border-strong: #334155;
     --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --accent: #3b82f6;
-    --accent-hover: #60a5fa;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-surface: rgba(12, 74, 110, 0.4);
+    --warning: #fbbf24;
+    --success: #4ade80;
+    --focus-ring: #38bdf8;
+
+    /* Legacy mapping */
+    --bg-main: #090d16;
+    --bg-surface: #0f172a;
+    --border-color: #1e293b;
   }
+}
+
+/* Accessible focus visible utility */
+.focus-ring {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:focus-visible:ring-sky-400 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-900;
 }
 
 /* Custom scrollbar */
