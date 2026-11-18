@@ -23,27 +23,32 @@ export function polygonArea(points: Point[]): number {
 }
 
 /**
- * Recognizes hand-drawn shapes with iPad / Procreate grade classification
+ * Recognizes hand-drawn shapes.
+ * Points are the raw/lightly-smoothed stroke points (not over-smoothed).
  */
 export function recognizeShape(points: Point[]): RecognizedShapeResult | null {
   if (points.length < 5) return null
 
-  const start = points[0]
-  const end = points[points.length - 1]
+  // Resample to 64 evenly-spaced points for consistent analysis
+  const sampled = resample(points, 64)
+  if (sampled.length < 5) return null
 
-  // Calculate total path length
+  const start = sampled[0]
+  const end = sampled[sampled.length - 1]
+
+  // Total path length
   let totalLength = 0
-  for (let i = 0; i < points.length - 1; i++) {
-    totalLength += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y)
+  for (let i = 0; i < sampled.length - 1; i++) {
+    totalLength += Math.hypot(sampled[i + 1].x - sampled[i].x, sampled[i + 1].y - sampled[i].y)
   }
   if (totalLength < 10) return null
 
-  // Direct distance from start to end
+  // Direct start→end distance
   const directDist = Math.hypot(end.x - start.x, end.y - start.y)
 
   // Bounding box
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-  for (const pt of points) {
+  for (const pt of sampled) {
     if (pt.x < minX) minX = pt.x
     if (pt.y < minY) minY = pt.y
     if (pt.x > maxX) maxX = pt.x
@@ -53,146 +58,146 @@ export function recognizeShape(points: Point[]): RecognizedShapeResult | null {
   const height = Math.max(1, maxY - minY)
   const bboxArea = width * height
 
-  // 1. Straight Line / Arrow detection (direct distance > 88% of path length)
+  // ── 1. Straight Line / Arrow ──────────────────────────────────────────────
+  // straightness: direct / total > 0.88
   if (directDist / totalLength > 0.88) {
-    let ex = end.x
-    let ey = end.y
+    let ex = end.x, ey = end.y
     const dx = Math.abs(ex - start.x)
     const dy = Math.abs(ey - start.y)
-    const angleRad = Math.atan2(ey - start.y, ex - start.x)
-    const angleDeg = (angleRad * 180) / Math.PI
+    const angleDeg = Math.atan2(ey - start.y, ex - start.x) * 180 / Math.PI
+    const snap = 8
+    const near = (a: number, b: number) => Math.abs(Math.abs(a) - b) < snap
 
-    // Angle snapping within ±8° of 0, 45, 90, 135, 180 degrees
-    const snapThreshold = 8
-    const checkAngleSnap = (target: number) => Math.abs(Math.abs(angleDeg) - target) < snapThreshold
-
-    if (checkAngleSnap(0) || checkAngleSnap(180)) {
+    if (near(angleDeg, 0) || near(angleDeg, 180)) {
       ey = start.y
-    } else if (checkAngleSnap(90)) {
+    } else if (near(angleDeg, 90)) {
       ex = start.x
-    } else if (checkAngleSnap(45) || checkAngleSnap(135)) {
-      const avgDist = (dx + dy) / 2
-      ex = start.x + (ex >= start.x ? avgDist : -avgDist)
-      ey = start.y + (ey >= start.y ? avgDist : -avgDist)
+    } else if (near(angleDeg, 45) || near(angleDeg, 135)) {
+      const avg = (dx + dy) / 2
+      ex = start.x + (ex >= start.x ? avg : -avg)
+      ey = start.y + (ey >= start.y ? avg : -avg)
     }
 
     return {
       shapeType: 'line',
-      x: start.x,
-      y: start.y,
-      width: ex - start.x,
-      height: ey - start.y,
+      x: start.x, y: start.y,
+      width: ex - start.x, height: ey - start.y,
       confidence: 0.96,
       alternatives: ['arrow', 'double-arrow', 'line']
     }
   }
 
-  // 2. Closed / Semi-closed shapes (start and end near each other)
-  const isClosed = directDist / totalLength < 0.3 || directDist < Math.max(width, height) * 0.3
+  // ── 2. Closed shape detection ─────────────────────────────────────────────
+  // "Closed" = end is near start OR the stroke loops back close to start.
+  // Use a generous threshold: either directDist is small relative to bbox diagonal,
+  // or the stroke's end comes within 20% of total length back to start.
+  const bboxDiag = Math.hypot(width, height)
+  const isClosed =
+    directDist < bboxDiag * 0.35 ||                    // end near start
+    directDist / totalLength < 0.25                    // very circular path
 
   if (isClosed) {
     const cx = (minX + maxX) / 2
     const cy = (minY + maxY) / 2
+    const area = polygonArea(sampled)
+    const areaRatio = area / bboxArea
 
-    // Check Ellipse / Circle
+    // ── Rectangle / Square ────────────────────────────────────────────────
+    // Detect corners first — rectangles have ~4 sharp corners
+    const corners = detectCorners(sampled, 50)
+    const isSquareAspect = Math.abs(width - height) / Math.max(width, height) < 0.15
+    const side = Math.max(width, height)
+
+    // Corner-based rect detection: 3–5 detected corners AND fills most of bbox
+    if (corners.length >= 3 && corners.length <= 6 && areaRatio > 0.45) {
+      // Distinguish from triangle: triangles have exactly 3 corners and lower fill
+      const looksLikeTriangle = corners.length === 3 && areaRatio < 0.58
+      if (!looksLikeTriangle) {
+        return {
+          shapeType: isSquareAspect ? 'square' : 'rect',
+          x: minX, y: minY,
+          width: isSquareAspect ? side : width,
+          height: isSquareAspect ? side : height,
+          confidence: 0.94,
+          alternatives: isSquareAspect
+            ? ['rect', 'square', 'roundedRect']
+            : ['square', 'rect', 'roundedRect']
+        }
+      }
+    }
+
+    // ── Ellipse / Circle ──────────────────────────────────────────────────
     const a = width / 2
     const b = height / 2
-
     let ellipseError = 0
-    for (const pt of points) {
-      const termX = (pt.x - cx) / a
-      const termY = (pt.y - cy) / b
-      const d = Math.abs(termX * termX + termY * termY - 1)
-      ellipseError += d
+    for (const pt of sampled) {
+      const tx = (pt.x - cx) / a
+      const ty = (pt.y - cy) / b
+      ellipseError += Math.abs(tx * tx + ty * ty - 1)
     }
-    ellipseError /= points.length
+    ellipseError /= sampled.length
 
-    if (ellipseError < 0.35) {
+    if (ellipseError < 0.35 && corners.length < 3) {
       const isCircle = Math.abs(width - height) / Math.max(width, height) < 0.2
-      const finalW = isCircle ? Math.max(width, height) : width
-      const finalH = isCircle ? Math.max(width, height) : height
-
+      const fw = isCircle ? side : width
+      const fh = isCircle ? side : height
       return {
         shapeType: isCircle ? 'circle' : 'ellipse',
-        x: cx - finalW / 2,
-        y: cy - finalH / 2,
-        width: finalW,
-        height: finalH,
+        x: cx - fw / 2, y: cy - fh / 2,
+        width: fw, height: fh,
         confidence: 0.95,
         alternatives: isCircle ? ['ellipse', 'circle', 'rect'] : ['circle', 'ellipse', 'rect']
       }
     }
 
-    // Check Polygon corners and area ratios
-    const area = polygonArea(points)
-    const areaRatio = area / bboxArea
-    const corners = detectCorners(points)
-
-    // Check Star: 5 or more sharp turns with high perimeter-to-area ratio
-    if (corners.length >= 5 && areaRatio < 0.5) {
+    // ── Star ──────────────────────────────────────────────────────────────
+    if (corners.length >= 5 && areaRatio < 0.50) {
       return {
         shapeType: 'star',
-        x: minX,
-        y: minY,
-        width,
-        height,
+        x: minX, y: minY, width, height,
         confidence: 0.88,
         alternatives: ['star', 'pentagon', 'cloud']
       }
     }
 
-    // Check Heart: cleft at top center, point at bottom
-    if (areaRatio > 0.45 && areaRatio < 0.65 && isHeartShape(points, minX, minY, width, height)) {
+    // ── Heart ─────────────────────────────────────────────────────────────
+    if (areaRatio > 0.45 && areaRatio < 0.65 && isHeartShape(sampled, minX, minY, width, height)) {
       return {
         shapeType: 'heart',
-        x: minX,
-        y: minY,
-        width,
-        height,
+        x: minX, y: minY, width, height,
         confidence: 0.89,
         alternatives: ['heart', 'triangle', 'ellipse']
       }
     }
 
-    // Check Rectangle vs Square using Shoelace area ratio first
-    // A rectangle fills > 65% of its bounding box.
-    const isSquare = Math.abs(width - height) / Math.max(width, height) < 0.15
-    const side = Math.max(width, height)
-
-    if (areaRatio > 0.65) {
-      return {
-        shapeType: isSquare ? 'square' : 'rect',
-        x: minX,
-        y: minY,
-        width: isSquare ? side : width,
-        height: isSquare ? side : height,
-        confidence: 0.94,
-        alternatives: isSquare ? ['rect', 'square', 'roundedRect'] : ['square', 'rect', 'roundedRect']
-      }
-    }
-
-    // Check Triangle (corners == 3 and areaRatio <= 0.60, or areaRatio <= 0.55)
-    if ((corners.length === 3 && areaRatio <= 0.60) || areaRatio <= 0.55) {
+    // ── Triangle ──────────────────────────────────────────────────────────
+    if (corners.length === 3 || areaRatio <= 0.55) {
       return {
         shapeType: 'triangle',
-        x: minX,
-        y: minY,
-        width,
-        height,
+        x: minX, y: minY, width, height,
         confidence: 0.92,
         alternatives: ['triangle', 'diamond', 'rect']
       }
     }
+
+    // ── Fallback: high fill → rect ────────────────────────────────────────
+    if (areaRatio > 0.55) {
+      return {
+        shapeType: isSquareAspect ? 'square' : 'rect',
+        x: minX, y: minY,
+        width: isSquareAspect ? side : width,
+        height: isSquareAspect ? side : height,
+        confidence: 0.80,
+        alternatives: ['rect', 'square', 'ellipse']
+      }
+    }
   }
 
-  // 3. Open Gestures: Checkmark, Cloud, or Curve
-  if (isCheckmarkGesture(points)) {
+  // ── 3. Open gestures ─────────────────────────────────────────────────────
+  if (isCheckmarkGesture(sampled)) {
     return {
       shapeType: 'arrow',
-      x: minX,
-      y: minY,
-      width,
-      height,
+      x: minX, y: minY, width, height,
       confidence: 0.85,
       alternatives: ['arrow', 'line']
     }
@@ -201,11 +206,45 @@ export function recognizeShape(points: Point[]): RecognizedShapeResult | null {
   return null
 }
 
-function detectCorners(points: Point[], angleThresholdDeg: number = 55): Point[] {
-  const corners: Point[] = []
-  const step = Math.max(2, Math.floor(points.length / 20))
+/**
+ * Resample points to `n` evenly-spaced points along the path.
+ */
+function resample(points: Point[], n: number): Point[] {
+  if (points.length <= n) return points
 
-  for (let i = step; i < points.length - step; i += step) {
+  // Calculate cumulative arc-lengths
+  const lens: number[] = [0]
+  for (let i = 1; i < points.length; i++) {
+    lens.push(lens[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y))
+  }
+  const total = lens[lens.length - 1]
+  if (total === 0) return points
+
+  const result: Point[] = []
+  let j = 0
+  for (let i = 0; i < n; i++) {
+    const target = (i / (n - 1)) * total
+    while (j < lens.length - 2 && lens[j + 1] < target) j++
+    const t = lens[j + 1] > lens[j] ? (target - lens[j]) / (lens[j + 1] - lens[j]) : 0
+    result.push({
+      x: points[j].x + t * (points[j + 1].x - points[j].x),
+      y: points[j].y + t * (points[j + 1].y - points[j].y),
+    })
+  }
+  return result
+}
+
+/**
+ * Detect sharp corners in a stroke. Returns corner points where the direction
+ * changes by more than (180 - angleThresholdDeg) degrees.
+ */
+function detectCorners(points: Point[], angleThresholdDeg = 50): Point[] {
+  const corners: Point[] = []
+  // Use a window of ~8% of the stroke length for direction vectors
+  const step = Math.max(2, Math.floor(points.length / 12))
+  let lastCornerIdx = -step * 2
+
+  for (let i = step; i < points.length - step; i++) {
     const pPrev = points[i - step]
     const pCurr = points[i]
     const pNext = points[i + step]
@@ -220,8 +259,11 @@ function detectCorners(points: Point[], angleThresholdDeg: number = 55): Point[]
     if (mag1 > 0 && mag2 > 0) {
       const cosAngle = Math.max(-1, Math.min(1, dot / (mag1 * mag2)))
       const angle = Math.acos(cosAngle) * (180 / Math.PI)
-      if (angle < 180 - angleThresholdDeg) {
+      // Sharp corner: direction changes > angleThresholdDeg
+      // Suppress if too close to previous corner (avoid double-counting)
+      if (angle < 180 - angleThresholdDeg && i - lastCornerIdx > step) {
         corners.push(pCurr)
+        lastCornerIdx = i
       }
     }
   }
@@ -230,11 +272,9 @@ function detectCorners(points: Point[], angleThresholdDeg: number = 55): Point[]
 }
 
 function isHeartShape(points: Point[], minX: number, minY: number, width: number, height: number): boolean {
-  // Check for top center dip and bottom tip
   const topQuarter = minY + height * 0.3
   const midX = minX + width * 0.5
   let hasTopDip = false
-
   for (const pt of points) {
     if (Math.abs(pt.x - midX) < width * 0.15 && pt.y > topQuarter) {
       hasTopDip = true
@@ -249,7 +289,5 @@ function isCheckmarkGesture(points: Point[]): boolean {
   const pStart = points[0]
   const pMin = points.reduce((min, p) => (p.y > min.y ? p : min), points[0])
   const pEnd = points[points.length - 1]
-
-  // Checkmark: goes down-right, then sharply up-right to a higher point
   return pMin.x > pStart.x && pMin.y > pStart.y && pEnd.x > pMin.x && pEnd.y < pMin.y && pEnd.y < pStart.y
 }
