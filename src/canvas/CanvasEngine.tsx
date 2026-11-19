@@ -3,8 +3,7 @@ import { useAppStore } from '../store/useAppStore'
 import { PageObject, Point, Shape, Stroke } from '../model/types'
 import { renderBackground, renderPageObject } from './renderer'
 import { LazyBrush, calculateSimulatedPressure, smoothStroke } from '../utils/smoothing'
-import { recognize, recognizeShape, holdStillDetector, RecognitionResult } from '../utils/shapeRecognizer'
-import { DwellDetector } from '../utils/DwellDetector'
+import { recognize, recognizeShape, holdStillDetector, RecognitionResult, DwellDetector, PROFILES, DebugInfo } from '../utils/shapeRecognizer'
 import { distToSegment, getObjectBoundingBox, hitTestObject, pointInPolygon, splitStroke } from '../utils/geometry'
 import { copyObjectsToClipboard } from '../services/clipboard'
 
@@ -60,8 +59,10 @@ export const CanvasEngine: React.FC = () => {
     tool === 'pen' || tool === 'ballpoint' || tool === 'fountain' || tool === 'pencil' || tool === 'brush-pen' || tool === 'fine-liner'
 
   const shapeSnapTimerRef = useRef<any>(null)
-  const dwellDetectorRef = useRef(new DwellDetector({ ms: 750, radius: 6 }))
+  const dwellDetectorRef = useRef(new DwellDetector({ ms: 450, radius: 6 }))
   const recognizedShapePreviewRef = useRef<RecognitionResult | null>(null)
+  const [lastDebugInfo, setLastDebugInfo] = useState<DebugInfo | null>(null)
+  const [showDevOverlay, setShowDevOverlay] = useState<boolean>(false)
   const isSpaceDownRef = useRef(false)
   const isCtrlDownRef = useRef(false)
   const isShiftDownRef = useRef(false)
@@ -247,9 +248,11 @@ export const CanvasEngine: React.FC = () => {
 
     // Explicit Shift-release snap: if user holds Shift and releases after drawing
     if (!recognizedShapePreviewRef.current && isShiftDownRef.current && isPenTool(drawTool) && live.length > 5) {
-      const res = recognize(live)
-      if (res.shape !== 'unsure' && res.confidence >= 0.75 && res.candidates.length > 0) {
+      const profile = mode === 'annotate' ? PROFILES.annotate : PROFILES.draw
+      const res = recognize(live, profile)
+      if (res && res.confidence >= 0.55 && res.candidates.length > 0) {
         recognizedShapePreviewRef.current = res
+        if (res.debugInfo) setLastDebugInfo(res.debugInfo)
       }
     }
 
@@ -327,7 +330,7 @@ export const CanvasEngine: React.FC = () => {
       executeCommand(command)
       setStatusMessage(`Converted to ${topCandidate.shapeType} (Ctrl+Z restores stroke)`)
 
-      // Open alternatives UI on snap: [Circle (96%)] [Ellipse (93%)] [Keep original] [Undo]
+      // Open alternatives UI on snap: [Circle | Ellipse | Make square | Keep my drawing | Wrong?]
       const screenX = panX + (topCandidate.x + topCandidate.width / 2) * zoom
       const screenY = panY + topCandidate.y * zoom
       useAppStore.getState().setSmartActionBar({
@@ -356,10 +359,42 @@ export const CanvasEngine: React.FC = () => {
             setStatusMessage(`Switched to ${cand.shapeType}`)
           }
         },
+        onMakeSquare: (topCandidate.shapeType === 'rect' || topCandidate.shapeType === 'rectangle') ? () => {
+          const currentNote = useAppStore.getState().activeNote
+          if (!currentNote) return
+          const curPage = currentNote.pages[activePageIndex]
+          const existing = curPage.objects.find(o => o.id === shapeId) as Shape
+          if (existing) {
+            const side = (existing.width + existing.height) / 2
+            updateObject(shapeId, {
+              shapeType: 'square',
+              width: side,
+              height: side
+            })
+            setStatusMessage('Converted to square')
+          }
+        } : undefined,
         onKeepOriginal: () => {
           undo()
           useAppStore.getState().setSmartActionBar(null)
           setStatusMessage('Restored original stroke')
+        },
+        onReportWrong: () => {
+          try {
+            const existing = JSON.parse(localStorage.getItem('inkpad_wrong_samples') || '[]')
+            existing.push({
+              timestamp: Date.now(),
+              intended: topCandidate.shapeType,
+              points: live,
+              debug: recognition.debugInfo
+            })
+            localStorage.setItem('inkpad_wrong_samples', JSON.stringify(existing.slice(-100)))
+          } catch (err) {
+            console.warn('Failed to save wrong sample', err)
+          }
+          undo()
+          useAppStore.getState().setSmartActionBar(null)
+          setStatusMessage('Sample saved for testing. Stroke restored.')
         },
         onUndo: () => {
           undo()
@@ -881,7 +916,7 @@ export const CanvasEngine: React.FC = () => {
       clearTimeout(shapeSnapTimerRef.current)
     }
 
-    const delay = settings.shapeSnapDelay || 750
+    const delay = settings.shapeSnapDelay || 450
     shapeSnapTimerRef.current = setTimeout(() => {
       if (!dwellDetectorRef.current.isDwelling()) return
       if (!isPenTool(drawTool)) return
@@ -892,11 +927,15 @@ export const CanvasEngine: React.FC = () => {
         return
       }
 
-      const res = recognize(livePointsRef.current)
-      if (res.shape !== 'unsure' && res.confidence >= 0.80 && res.candidates.length > 0) {
+      const profile = mode === 'annotate' ? PROFILES.annotate : PROFILES.draw
+      const res = recognize(livePointsRef.current, profile)
+      if (res && res.confidence >= 0.55 && res.candidates.length > 0) {
         recognizedShapePreviewRef.current = res
+        if (res.debugInfo) setLastDebugInfo(res.debugInfo)
         renderLiveCanvas()
         setStatusMessage(`Snapped to ${res.shape}! Release to confirm or keep original.`)
+      } else {
+        setStatusMessage('Not sure, kept your drawing. Hold longer to snap, or pick a shape.')
       }
     }, delay)
   }
@@ -969,6 +1008,10 @@ export const CanvasEngine: React.FC = () => {
         e.preventDefault()
         if (e.shiftKey) redo()
         else undo()
+      } else if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) {
+        e.preventDefault()
+        setShowDevOverlay(prev => !prev)
+        setStatusMessage('Toggled Recognizer Dev HUD')
       } else if (e.ctrlKey && e.key === 'y') {
         e.preventDefault()
         redo()
@@ -1147,6 +1190,31 @@ export const CanvasEngine: React.FC = () => {
           <div
             className="w-1.5 h-1.5 bg-red-500 rounded-full absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
           />
+        </div>
+      )}
+      {/* Recognizer Dev HUD Overlay (Toggle with Ctrl+Shift+D) */}
+      {showDevOverlay && lastDebugInfo && (
+        <div className="fixed top-14 right-4 z-50 bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 text-[11px] font-mono text-slate-200 shadow-2xl w-72 pointer-events-none select-none">
+          <div className="flex items-center justify-between font-bold text-sky-400 border-b border-slate-800 pb-1 mb-2">
+            <span>RECOGNIZER DEV HUD</span>
+            <span className="text-[9px] text-slate-500">Ctrl+Shift+D</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1 mb-2">
+            <div>Corners: <span className="text-amber-300 font-bold">{lastDebugInfo.corners}</span></div>
+            <div>Diag: <span className="text-white">{Math.round(lastDebugInfo.diag)}px</span></div>
+            <div>Length: <span className="text-white">{Math.round(lastDebugInfo.rawL)}px</span></div>
+            <div>Ratio: <span className="text-white">{(lastDebugInfo.bbox.w / Math.max(1, lastDebugInfo.bbox.h)).toFixed(2)}</span></div>
+          </div>
+          <div className="text-[10px] text-slate-400 mb-1">CANDIDATES:</div>
+          <div className="space-y-0.5 mb-2">
+            {lastDebugInfo.candidates.map((c, i) => (
+              <div key={i} className="flex justify-between bg-slate-900/60 px-1.5 py-0.5 rounded text-[10px]">
+                <span className="capitalize text-slate-300">{c.type}</span>
+                <span className="text-emerald-400">{Math.round(c.confidence * 100)}%</span>
+              </div>
+            ))}
+          </div>
+          <div className="text-[10px] text-emerald-400">PASSED: {lastDebugInfo.passedTests.join(', ') || 'None'}</div>
         </div>
       )}
     </div>

@@ -271,7 +271,9 @@ export const App: React.FC = () => {
           alternatives={smartActionBar.alternatives}
           onSelectCandidate={smartActionBar.onSelectCandidate}
           onSelectAlternative={smartActionBar.onSelectAlternative}
+          onMakeSquare={smartActionBar.onMakeSquare}
           onKeepOriginal={smartActionBar.onKeepOriginal}
+          onReportWrong={smartActionBar.onReportWrong}
           onUndo={smartActionBar.onUndo}
           onClose={() => setSmartActionBar(null)}
         />

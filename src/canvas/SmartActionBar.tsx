@@ -24,7 +24,9 @@ export interface SmartActionBarProps {
   alternatives?: string[];
   onSelectCandidate?: (cand: CandidateInfo) => void;
   onSelectAlternative?: (alt: string) => void;
+  onMakeSquare?: () => void;
   onKeepOriginal?: () => void;
+  onReportWrong?: () => void;
   onUndo?: () => void;
   onClose: () => void;
 }
@@ -37,7 +39,9 @@ export const SmartActionBar: React.FC<SmartActionBarProps> = ({
   alternatives,
   onSelectCandidate,
   onSelectAlternative,
+  onMakeSquare,
   onKeepOriginal,
+  onReportWrong,
   onUndo,
   onClose
 }) => {
@@ -66,6 +70,18 @@ export const SmartActionBar: React.FC<SmartActionBarProps> = ({
               <span className="text-[9px] opacity-75 font-mono">({Math.round(cand.confidence * 100)}%)</span>
             </button>
           ))}
+          {onMakeSquare && (
+            <button
+              onClick={() => {
+                onMakeSquare()
+                onClose()
+              }}
+              className="px-2 py-0.5 rounded-md bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] font-semibold border border-indigo-500/40 transition-colors focus-ring"
+              title="Convert rectangle to equal-sided square"
+            >
+              Make square
+            </button>
+          )}
           {onKeepOriginal && (
             <button
               onClick={() => {
@@ -75,7 +91,19 @@ export const SmartActionBar: React.FC<SmartActionBarProps> = ({
               className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[11px] font-medium border border-slate-600 transition-colors focus-ring"
               title="Keep original hand-drawn stroke"
             >
-              Keep original
+              Keep my drawing
+            </button>
+          )}
+          {onReportWrong && (
+            <button
+              onClick={() => {
+                onReportWrong()
+                onClose()
+              }}
+              className="px-1.5 py-0.5 rounded-md bg-red-950/40 hover:bg-red-800/80 text-red-300 hover:text-white text-[10px] font-medium border border-red-800/40 transition-colors focus-ring"
+              title="Save this stroke as a sample for recognizer testing and restore drawing"
+            >
+              Wrong?
             </button>
           )}
           {onUndo && (
