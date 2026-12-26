@@ -3,7 +3,7 @@
 **A Windows notepad, drawing pad, and annotation tool designed specifically for trackpad input.**
 
 InkPad combines rich-text note taking, freehand drawing, and document annotation into a single, blazing-fast, 100% offline desktop application.
-
+it is a one stop solution for your daily work and annotation problems 
 ---
 
 ## 🌟 Key Features
