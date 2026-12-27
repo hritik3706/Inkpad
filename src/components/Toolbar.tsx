@@ -12,7 +12,7 @@ import {
   Minus,
   Triangle,
   StickyNote,
-  Stamp,
+  Scissors,
   Crop,
   Lock,
   Unlock,
@@ -111,43 +111,43 @@ export const Toolbar: React.FC = () => {
     switch (drawTool) {
       case 'pen':
       case 'ballpoint':
-        return { name: 'Ballpoint', icon: <Pen size={15} /> }
+        return { name: 'Ballpoint', icon: <Pen size={15} strokeWidth={1.75} /> }
       case 'fountain':
-        return { name: 'Fountain', icon: <Feather size={15} /> }
+        return { name: 'Fountain', icon: <Feather size={15} strokeWidth={1.75} /> }
       case 'pencil':
-        return { name: 'Pencil', icon: <Pencil size={15} /> }
+        return { name: 'Pencil', icon: <Pencil size={15} strokeWidth={1.75} /> }
       case 'highlighter':
-        return { name: 'Highlighter', icon: <Highlighter size={15} /> }
+        return { name: 'Highlighter', icon: <Highlighter size={15} strokeWidth={1.75} /> }
       case 'eraser-stroke':
-        return { name: 'Stroke Eraser', icon: <Eraser size={15} /> }
+        return { name: 'Stroke Eraser', icon: <Eraser size={15} strokeWidth={1.75} /> }
       case 'eraser-precise':
-        return { name: 'Split Eraser', icon: <span className="text-xs">✂️</span> }
+        return { name: 'Split Eraser', icon: <Scissors size={15} strokeWidth={1.75} /> }
       case 'shape-line':
-        return { name: 'Line', icon: <Minus size={15} /> }
+        return { name: 'Line', icon: <Minus size={15} strokeWidth={1.75} /> }
       case 'shape-arrow':
-        return { name: 'Arrow', icon: <ArrowRight size={15} /> }
+        return { name: 'Arrow', icon: <ArrowRight size={15} strokeWidth={1.75} /> }
       case 'shape-rect':
-        return { name: 'Rectangle', icon: <Square size={15} /> }
+        return { name: 'Rectangle', icon: <Square size={15} strokeWidth={1.75} /> }
       case 'shape-ellipse':
-        return { name: 'Circle', icon: <Circle size={15} /> }
+        return { name: 'Circle', icon: <Circle size={15} strokeWidth={1.75} /> }
       case 'shape-triangle':
-        return { name: 'Triangle', icon: <Triangle size={15} /> }
+        return { name: 'Triangle', icon: <Triangle size={15} strokeWidth={1.75} /> }
       case 'shape-star':
-        return { name: 'Star', icon: <Star size={15} /> }
+        return { name: 'Star', icon: <Star size={15} strokeWidth={1.75} /> }
       case 'shape-heart':
-        return { name: 'Heart', icon: <Heart size={15} /> }
+        return { name: 'Heart', icon: <Heart size={15} strokeWidth={1.75} /> }
       case 'shape-cloud':
-        return { name: 'Cloud', icon: <Cloud size={15} /> }
+        return { name: 'Cloud', icon: <Cloud size={15} strokeWidth={1.75} /> }
       case 'shape-speech-bubble':
-        return { name: 'Bubble', icon: <MessageSquare size={15} /> }
+        return { name: 'Bubble', icon: <MessageSquare size={15} strokeWidth={1.75} /> }
       case 'textbox':
-        return { name: 'Text Box', icon: <Type size={15} /> }
+        return { name: 'Text Box', icon: <Type size={15} strokeWidth={1.75} /> }
       case 'sticky':
-        return { name: 'Sticky Note', icon: <StickyNote size={15} /> }
+        return { name: 'Sticky Note', icon: <StickyNote size={15} strokeWidth={1.75} /> }
       case 'copy-region':
-        return { name: 'Copy Region', icon: <Crop size={15} /> }
+        return { name: 'Copy Region', icon: <Crop size={15} strokeWidth={1.75} /> }
       default:
-        return { name: 'Pen', icon: <Pen size={15} /> }
+        return { name: 'Pen', icon: <Pen size={15} strokeWidth={1.75} /> }
     }
   }
 
@@ -351,7 +351,7 @@ export const Toolbar: React.FC = () => {
                           : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60'
                       }`}
                     >
-                      <span>✂️</span>
+                      <Scissors size={14} strokeWidth={1.75} />
                       <span>Split Eraser</span>
                     </button>
                   </div>
@@ -363,69 +363,31 @@ export const Toolbar: React.FC = () => {
                     Geometric Shapes
                   </span>
                   <div className="grid grid-cols-3 gap-1 mt-1">
-                    <button
-                      onClick={() => { setDrawTool('shape-line'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Line"
-                    >
-                      <Minus size={15} />
-                    </button>
-                    <button
-                      onClick={() => { setDrawTool('shape-arrow'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Arrow"
-                    >
-                      <ArrowRight size={15} />
-                    </button>
-                    <button
-                      onClick={() => { setDrawTool('shape-rect'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Rectangle"
-                    >
-                      <Square size={15} />
-                    </button>
-                    <button
-                      onClick={() => { setDrawTool('shape-ellipse'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Circle / Ellipse"
-                    >
-                      <Circle size={15} />
-                    </button>
-                    <button
-                      onClick={() => { setDrawTool('shape-triangle'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Triangle"
-                    >
-                      <Triangle size={15} />
-                    </button>
-                    <button
-                      onClick={() => { setDrawTool('shape-star'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Star"
-                    >
-                      <Star size={15} />
-                    </button>
-                    <button
-                      onClick={() => { setDrawTool('shape-heart'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Heart"
-                    >
-                      <Heart size={15} />
-                    </button>
-                    <button
-                      onClick={() => { setDrawTool('shape-cloud'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Cloud"
-                    >
-                      <Cloud size={15} />
-                    </button>
-                    <button
-                      onClick={() => { setDrawTool('shape-speech-bubble'); setToolDrawerOpen(false) }}
-                      className="p-1.5 flex items-center justify-center rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-                      title="Speech Bubble"
-                    >
-                      <MessageSquare size={15} />
-                    </button>
+                    {[
+                      { id: 'shape-line', label: 'Line', icon: <Minus size={14} strokeWidth={1.75} /> },
+                      { id: 'shape-arrow', label: 'Arrow', icon: <ArrowRight size={14} strokeWidth={1.75} /> },
+                      { id: 'shape-rect', label: 'Rect', icon: <Square size={14} strokeWidth={1.75} /> },
+                      { id: 'shape-ellipse', label: 'Circle', icon: <Circle size={14} strokeWidth={1.75} /> },
+                      { id: 'shape-triangle', label: 'Triangle', icon: <Triangle size={14} strokeWidth={1.75} /> },
+                      { id: 'shape-star', label: 'Star', icon: <Star size={14} strokeWidth={1.75} /> },
+                      { id: 'shape-heart', label: 'Heart', icon: <Heart size={14} strokeWidth={1.75} /> },
+                      { id: 'shape-cloud', label: 'Cloud', icon: <Cloud size={14} strokeWidth={1.75} /> },
+                      { id: 'shape-speech-bubble', label: 'Bubble', icon: <MessageSquare size={14} strokeWidth={1.75} /> }
+                    ].map((s) => (
+                      <button
+                        key={s.id}
+                        onClick={() => { setDrawTool(s.id as any); setToolDrawerOpen(false) }}
+                        className={`p-1.5 flex items-center gap-1.5 rounded-md text-[11px] transition-colors ${
+                          drawTool === s.id
+                            ? 'bg-blue-50 dark:bg-slate-700 text-blue-600 dark:text-sky-400 font-medium'
+                            : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                        }`}
+                        title={s.label}
+                      >
+                        {s.icon}
+                        <span>{s.label}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
 
