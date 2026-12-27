@@ -47,13 +47,13 @@ export const StatusBar: React.FC = () => {
                 : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700'
             }`}
           >
-            <Lock size={10} />
+            <Lock size={10} strokeWidth={1.75} />
             <span>{isClickLockDrawing ? 'DRAWING (CLICK TO FINISH)' : 'CLICK-LOCK READY'}</span>
           </div>
         )}
 
         <div className="flex items-center gap-1.5 truncate max-w-sm">
-          <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
+          <CheckCircle2 size={12} strokeWidth={1.75} className="text-emerald-500 shrink-0" />
           <span className="truncate font-medium">{statusMessage || 'Saved locally'}</span>
         </div>
       </div>
@@ -66,7 +66,7 @@ export const StatusBar: React.FC = () => {
 
         {mode === 'draw' && (
           <div className="flex items-center gap-1 text-slate-600 dark:text-slate-400" title="Stabilization level">
-            <Sliders size={11} />
+            <Sliders size={11} strokeWidth={1.75} />
             <span>Smooth: {stabilization}%</span>
           </div>
         )}
@@ -79,7 +79,7 @@ export const StatusBar: React.FC = () => {
             aria-label="Previous Page"
             className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30 transition-colors focus-ring"
           >
-            <ChevronLeft size={13} />
+            <ChevronLeft size={13} strokeWidth={1.75} />
           </button>
           <button
             onClick={() => {
@@ -97,7 +97,7 @@ export const StatusBar: React.FC = () => {
             aria-label="Next Page"
             className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-30 transition-colors focus-ring"
           >
-            <ChevronRight size={13} />
+            <ChevronRight size={13} strokeWidth={1.75} />
           </button>
         </div>
       </div>
@@ -110,7 +110,7 @@ export const StatusBar: React.FC = () => {
           title="Zoom Out (Ctrl+-)"
           className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors focus-ring"
         >
-          <ZoomOut size={13} />
+          <ZoomOut size={13} strokeWidth={1.75} />
         </button>
 
         <button
@@ -128,7 +128,7 @@ export const StatusBar: React.FC = () => {
           title="Zoom In (Ctrl++)"
           className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors focus-ring"
         >
-          <ZoomIn size={13} />
+          <ZoomIn size={13} strokeWidth={1.75} />
         </button>
 
         <button
@@ -137,7 +137,7 @@ export const StatusBar: React.FC = () => {
           title="Fit to Page (Ctrl+0)"
           className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors focus-ring"
         >
-          <Maximize2 size={13} />
+          <Maximize2 size={13} strokeWidth={1.75} />
         </button>
       </div>
     </footer>

@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ChevronDown,
   FileText,
+  PenTool,
   Clock,
   RotateCcw,
   XCircle,
@@ -214,7 +215,11 @@ export const Sidebar: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <FileText size={14} className="text-slate-400 flex-shrink-0" />
+                    {note.mode === 'canvas' ? (
+                      <PenTool size={14} strokeWidth={1.75} className="text-sky-500 flex-shrink-0" />
+                    ) : (
+                      <FileText size={14} strokeWidth={1.75} className="text-slate-400 flex-shrink-0" />
+                    )}
                     <span className="truncate">{note.title || 'Untitled Note'}</span>
                   </div>
                   <button
@@ -225,7 +230,7 @@ export const Sidebar: React.FC = () => {
                     className="p-1 rounded hover:bg-slate-300 dark:hover:bg-slate-700 text-amber-500"
                     title="Unpin"
                   >
-                    <Pin size={12} className="fill-amber-500" />
+                    <Pin size={12} strokeWidth={1.75} className="fill-amber-500" />
                   </button>
                 </div>
               ))}
@@ -236,7 +241,7 @@ export const Sidebar: React.FC = () => {
         {/* Notes List */}
         <div className="flex-1">
           <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-semibold px-2 py-1">
-            <Clock size={14} />
+            <Clock size={14} strokeWidth={1.75} />
             <span>{isTrashView ? 'Trash' : 'Notes'}</span>
           </div>
 
@@ -258,7 +263,11 @@ export const Sidebar: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
-                  <FileText size={14} className="text-slate-400 flex-shrink-0" />
+                  {note.mode === 'canvas' ? (
+                    <PenTool size={14} strokeWidth={1.75} className="text-sky-500 flex-shrink-0" />
+                  ) : (
+                    <FileText size={14} strokeWidth={1.75} className="text-slate-400 flex-shrink-0" />
+                  )}
                   <span className="truncate">{note.title || 'Untitled Note'}</span>
                 </div>
 
