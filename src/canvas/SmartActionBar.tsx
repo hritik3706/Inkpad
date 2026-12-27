@@ -3,12 +3,38 @@ import { useAppStore } from '../store/useAppStore'
 import {
   Sparkles,
   MessageSquare,
-  ArrowRight,
   Copy,
   Trash2,
-  Check,
-  X
+  X,
+  Circle,
+  Square,
+  Triangle,
+  Minus,
+  Diamond,
+  RotateCcw,
+  Flag,
+  Undo2
 } from 'lucide-react'
+
+const shapeIcon = (shapeType: string) => {
+  switch (shapeType.toLowerCase()) {
+    case 'circle':
+    case 'ellipse':
+      return <Circle size={12} strokeWidth={1.75} />
+    case 'square':
+    case 'rect':
+    case 'rectangle':
+      return <Square size={12} strokeWidth={1.75} />
+    case 'triangle':
+      return <Triangle size={12} strokeWidth={1.75} />
+    case 'diamond':
+      return <Diamond size={12} strokeWidth={1.75} />
+    case 'line':
+      return <Minus size={12} strokeWidth={1.75} />
+    default:
+      return <Sparkles size={12} strokeWidth={1.75} />
+  }
+}
 
 export interface CandidateInfo {
   shapeType: string;
@@ -66,6 +92,7 @@ export const SmartActionBar: React.FC<SmartActionBarProps> = ({
               className="px-2 py-0.5 rounded-md bg-blue-600/30 hover:bg-blue-600 text-blue-300 hover:text-white capitalize text-[11px] font-semibold transition-colors border border-blue-500/40 flex items-center gap-1 focus-ring"
               title={`Convert to ${cand.shapeType} (${Math.round(cand.confidence * 100)}% match)`}
             >
+              {shapeIcon(cand.shapeType)}
               <span>{cand.shapeType}</span>
               <span className="text-[9px] opacity-75 font-mono">({Math.round(cand.confidence * 100)}%)</span>
             </button>
@@ -76,10 +103,11 @@ export const SmartActionBar: React.FC<SmartActionBarProps> = ({
                 onMakeSquare()
                 onClose()
               }}
-              className="px-2 py-0.5 rounded-md bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] font-semibold border border-indigo-500/40 transition-colors focus-ring"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white text-[11px] font-semibold border border-indigo-500/40 transition-colors focus-ring"
               title="Convert rectangle to equal-sided square"
             >
-              Make square
+              <Square size={11} strokeWidth={1.75} />
+              <span>Make square</span>
             </button>
           )}
           {onKeepOriginal && (
@@ -88,10 +116,11 @@ export const SmartActionBar: React.FC<SmartActionBarProps> = ({
                 onKeepOriginal()
                 onClose()
               }}
-              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[11px] font-medium border border-slate-600 transition-colors focus-ring"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-[11px] font-medium border border-slate-600 transition-colors focus-ring"
               title="Keep original hand-drawn stroke"
             >
-              Keep my drawing
+              <RotateCcw size={11} strokeWidth={1.75} />
+              <span>Keep my drawing</span>
             </button>
           )}
           {onReportWrong && (
@@ -100,10 +129,11 @@ export const SmartActionBar: React.FC<SmartActionBarProps> = ({
                 onReportWrong()
                 onClose()
               }}
-              className="px-1.5 py-0.5 rounded-md bg-red-950/40 hover:bg-red-800/80 text-red-300 hover:text-white text-[10px] font-medium border border-red-800/40 transition-colors focus-ring"
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-red-950/40 hover:bg-red-800/80 text-red-300 hover:text-white text-[10px] font-medium border border-red-800/40 transition-colors focus-ring"
               title="Save this stroke as a sample for recognizer testing and restore drawing"
             >
-              Wrong?
+              <Flag size={10} strokeWidth={1.75} />
+              <span>Wrong?</span>
             </button>
           )}
           {onUndo && (
@@ -112,10 +142,11 @@ export const SmartActionBar: React.FC<SmartActionBarProps> = ({
                 onUndo()
                 onClose()
               }}
-              className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-white text-[11px] font-medium border border-amber-600/50 transition-colors focus-ring"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-white text-[11px] font-medium border border-amber-600/50 transition-colors focus-ring"
               title="Undo shape snap (Ctrl+Z)"
             >
-              Undo
+              <Undo2 size={11} strokeWidth={1.75} />
+              <span>Undo</span>
             </button>
           )}
         </div>

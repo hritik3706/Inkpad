@@ -23,14 +23,14 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({ x, y, onClose }) => {
   const { setDrawTool, setMode, undo, redo, setColor } = useAppStore()
 
   const items = [
-    { label: 'Pen', icon: <Pen size={18} />, action: () => { setDrawTool('pen'); onClose() } },
-    { label: 'Fountain', icon: <Feather size={18} />, action: () => { setDrawTool('fountain'); onClose() } },
-    { label: 'Highlighter', icon: <Highlighter size={18} />, action: () => { setDrawTool('highlighter'); onClose() } },
-    { label: 'Eraser', icon: <Eraser size={18} />, action: () => { setDrawTool('eraser-stroke'); onClose() } },
-    { label: 'Shapes', icon: <Square size={18} />, action: () => { setDrawTool('shape-rect'); onClose() } },
-    { label: 'Select', icon: <MousePointer size={18} />, action: () => { setMode('select'); onClose() } },
-    { label: 'Text', icon: <Type size={18} />, action: () => { setDrawTool('textbox'); onClose() } },
-    { label: 'Color', icon: <Palette size={18} />, action: () => { setColor('#38bdf8'); onClose() } }
+    { label: 'Pen', icon: <Pen size={18} strokeWidth={1.75} />, action: () => { setDrawTool('pen'); onClose() } },
+    { label: 'Fountain', icon: <Feather size={18} strokeWidth={1.75} />, action: () => { setDrawTool('fountain'); onClose() } },
+    { label: 'Highlighter', icon: <Highlighter size={18} strokeWidth={1.75} />, action: () => { setDrawTool('highlighter'); onClose() } },
+    { label: 'Eraser', icon: <Eraser size={18} strokeWidth={1.75} />, action: () => { setDrawTool('eraser-stroke'); onClose() } },
+    { label: 'Shapes', icon: <Square size={18} strokeWidth={1.75} />, action: () => { setDrawTool('shape-rect'); onClose() } },
+    { label: 'Select', icon: <MousePointer size={18} strokeWidth={1.75} />, action: () => { setMode('select'); onClose() } },
+    { label: 'Text', icon: <Type size={18} strokeWidth={1.75} />, action: () => { setDrawTool('textbox'); onClose() } },
+    { label: 'Color', icon: <Palette size={18} strokeWidth={1.75} />, action: () => { setColor('#38bdf8'); onClose() } }
   ]
 
   const radius = 80
@@ -51,14 +51,14 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({ x, y, onClose }) => {
             className="p-1 rounded-full hover:bg-slate-700 text-slate-300"
             title="Undo"
           >
-            <Undo2 size={15} />
+            <Undo2 size={15} strokeWidth={1.75} />
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); redo() }}
             className="p-1 rounded-full hover:bg-slate-700 text-slate-300"
             title="Redo"
           >
-            <Redo2 size={15} />
+            <Redo2 size={15} strokeWidth={1.75} />
           </button>
         </div>
 
