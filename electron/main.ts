@@ -13,7 +13,16 @@ if (!gotTheLock) {
   app.quit()
 }
 
+function resolveAppIcon(): string | undefined {
+  const candidates = [
+    join(__dirname, '../../build/icon.png'),
+    join(process.resourcesPath || '', 'build/icon.png')
+  ]
+  return candidates.find((p) => fs.existsSync(p))
+}
+
 function createWindow(): void {
+  const iconPath = resolveAppIcon()
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 850,
@@ -24,6 +33,7 @@ function createWindow(): void {
     titleBarStyle: 'hidden',
     titleBarOverlay: false,
     backgroundColor: '#ffffff',
+    ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {
       preload: fs.existsSync(join(__dirname, '../preload/index.mjs'))
         ? join(__dirname, '../preload/index.mjs')

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="inkpad-bg" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="55%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+    <linearGradient id="nib-sheen" x1="96" y1="72" x2="176" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E0F2FE" />
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#inkpad-bg)" />
+  <rect x="20" y="20" width="216" height="216" rx="48" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2" />
+  <!-- Subtle dotted grid -->
+  <g fill="#FFFFFF" fill-opacity="0.22">
+    <circle cx="64" cy="64" r="3" />
+    <circle cx="96" cy="64" r="3" />
+    <circle cx="128" cy="64" r="3" />
+    <circle cx="64" cy="96" r="3" />
+    <circle cx="64" cy="128" r="3" />
+    <circle cx="192" cy="160" r="3" />
+    <circle cx="192" cy="192" r="3" />
+    <circle cx="160" cy="192" r="3" />
+  </g>
+  <!-- Ink stroke underline -->
+  <path d="M58 188C84 176 112 192 142 184" stroke="#7DD3FC" stroke-width="10" stroke-linecap="round" />
+  <!-- Precision fountain nib -->
+  <path d="M168 58L198 88L148 158L94 174L110 120L168 58Z" fill="url(#nib-sheen)" />
+  <path d="M168 58L198 88L182 104L152 74L168 58Z" fill="#BAE6FD" />
+  <line x1="94" y1="174" x2="138" y2="130" stroke="#1E40AF" stroke-width="7" stroke-linecap="round" />
+  <circle cx="143" cy="125" r="7" fill="#1E40AF" />
+</svg>
